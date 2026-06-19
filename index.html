@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LMS: Membuat Modul Pembelajaran dengan AI</title>
+    <style>
+        :root {
+            --primary-color: #d81b60; /* Merah muda keunguan agar senada dengan warna warni baru */
+            --secondary-color: #f8f9fa;
+            --text-color: #333;
+            --border-color: #dadce0;
+        }
+
+        /* PERUBAHAN TAMPILAN BACKGROUND KE BERWARNA DINAMIS */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* HEADER FULL WIDTH BERWARNA (Bukan Biru) */
+        .site-header {
+            background: linear-gradient(135deg, #f12711 0%, #f5af19 100%);
+            color: white;
+            padding: 50px 20px;
+            text-align: center;
+            position: relative;
+            z-index: 2;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+        }
+
+        .site-header h1 {
+            margin: 0;
+            font-size: 32px;
+            letter-spacing: 0.5px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* ANIMASI DARI BAWAH KE ATAS (PARTIKEL MELAYANG) */
+        .bg-bubbles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            margin: 0;
+            padding: 0;
+            pointer-events: none;
+        }
+
+        .bg-bubbles li {
+            position: absolute;
+            list-style: none;
+            display: block;
+            width: 40px;
+            height: 40px;
+            background-color: rgba(255, 255, 255, 0.15); /* Gelembung transparan putih */
+            bottom: -160px;
+            animation: floatUp 25s infinite;
+            transition-timing-function: linear;
+            border-radius: 50%;
+        }
+
+        .bg-bubbles li:nth-child(1) { left: 10%; width: 80px; height: 80px; animation-delay: 0s; animation-duration: 15s; }
+        .bg-bubbles li:nth-child(2) { left: 20%; width: 30px; height: 30px; animation-delay: 2s; animation-duration: 12s; }
+        .bg-bubbles li:nth-child(3) { left: 25%; width: 60px; height: 60px; animation-delay: 4s; animation-duration: 20s; }
+        .bg-bubbles li:nth-child(4) { left: 40%; width: 50px; height: 50px; animation-delay: 0s; animation-duration: 18s; }
+        .bg-bubbles li:nth-child(5) { left: 55%; width: 90px; height: 90px; animation-delay: 3s; animation-duration: 22s; }
+        .bg-bubbles li:nth-child(6) { left: 70%; width: 45px; height: 45px; animation-delay: 5s; animation-duration: 16s; }
+        .bg-bubbles li:nth-child(7) { left: 80%; width: 75px; height: 75px; animation-delay: 1s; animation-duration: 24s; }
+        .bg-bubbles li:nth-child(8) { left: 90%; width: 35px; height: 35px; animation-delay: 6s; animation-duration: 14s; }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-1200px) scale(1.5); opacity: 0; }
+        }
+
+        /* PROGRESS BAR */
+        .progress-bar-container {
+            background-color: rgba(255, 255, 255, 0.5);
+            height: 6px;
+            width: 100%;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background-color: #34a853;
+            width: 10%;
+            transition: width 0.4s ease;
+        }
+
+        /* AREA KONTEN UTAMA - Glassmorphism */
+        .site-content {
+            flex: 1;
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 50px 20px;
+            box-sizing: border-box;
+            position: relative;
+            z-index: 1;
+        }
+
+        .step-content {
+            display: none;
+            animation: fadeIn 0.6s ease-out;
+            background: rgba(255, 255, 255, 0.85); /* Efek Kaca Tembus Pandang */
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 20px;
+            padding: 40px 30px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            margin-bottom: 20px;
+        }
+
+        .step-content.active {
+            display: block;
+        }
+
+        h2 {
+            margin-top: 0;
+            color: var(--primary-color);
+            border-bottom: 2px solid rgba(0,0,0,0.1);
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+            font-size: 28px;
+        }
+
+        p, li {
+            font-size: 16px;
+            line-height: 1.6;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 16px;
+            transition: border-color 0.3s;
+            background-color: #fafafa;
+        }
+        
+        .form-group input:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            background-color: #fff;
+        }
+
+        .video-container {
+            position: relative;
+            padding-bottom: 56.25%; /* 16:9 Aspect Ratio */
+            height: 0;
+            overflow: hidden;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        .video-container iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* FOOTER NAVIGASI FULL WIDTH */
+        .site-footer {
+            background-color: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-top: 1px solid rgba(255, 255, 255, 0.5);
+            padding: 20px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .footer-inner {
+            max-width: 800px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        button {
+            padding: 12px 28px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        .btn-prev {
+            background-color: #e0e0e0;
+            color: #333;
+        }
+
+        .btn-prev:hover { 
+            background-color: #d5d5d5; 
+            transform: translateY(-2px);
+        }
+
+        .btn-next {
+            background-color: var(--primary-color);
+            color: white;
+            box-shadow: 0 4px 6px rgba(216, 27, 96, 0.3);
+        }
+
+        .btn-next:hover { 
+            background-color: #ad1457; 
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(216, 27, 96, 0.4);
+        }
+
+        /* EFEK BERKILAU (SHINY) PADA TOMBOL UTAMA */
+        .btn-next, .btn-download, .btn-download-txt, .btn-netlify {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-next::after, .btn-download::after, .btn-download-txt::after, .btn-netlify::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 50%;
+            height: 100%;
+            background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.6) 50%, rgba(255,255,255,0) 100%);
+            transform: skewX(-25deg);
+            animation: shine 2.5s infinite;
+        }
+
+        @keyframes shine {
+            0% { left: -100%; }
+            20% { left: 200%; }
+            100% { left: 200%; }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .info-box {
+            background-color: rgba(232, 240, 254, 0.8);
+            border-left: 4px solid var(--primary-color);
+            padding: 20px;
+            margin: 25px 0;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            text-align: center;
+            max-width: 400px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            animation: fadeIn 0.3s;
+        }
+
+        .modal-content p {
+            margin-bottom: 25px;
+            font-size: 16px;
+            line-height: 1.5;
+        }
+
+        .modal-content button {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 10px 20px;
+        }
+
+        .btn-download, .btn-download-txt {
+            display: inline-block;
+            color: white;
+            padding: 14px 28px;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .btn-download {
+            background-color: #ea4335;
+            box-shadow: 0 4px 6px rgba(234, 67, 53, 0.3);
+        }
+
+        .btn-download:hover {
+            background-color: #c5221f;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(234, 67, 53, 0.4);
+        }
+
+        .btn-download-txt {
+            background-color: #34a853;
+            box-shadow: 0 4px 6px rgba(52, 168, 83, 0.3);
+        }
+
+        .btn-download-txt:hover {
+            background-color: #2b8c45;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(52, 168, 83, 0.4);
+        }
+
+        /* STYLE KHUSUS TOMBOL NETLIFY */
+        .btn-netlify {
+            display: inline-block;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            padding: 16px 32px;
+            text-decoration: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(17, 153, 142, 0.4);
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: none;
+        }
+
+        .btn-netlify:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(17, 153, 142, 0.6);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ELEMEN ANIMASI BACKGROUND -->
+    <ul class="bg-bubbles">
+        <li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li>
+    </ul>
+
+    <!-- HEADER WEBSITE FULL WIDTH -->
+    <header class="site-header">
+        <h1>Diklat: Membuat Modul Ajar dengan AI</h1>
+    </header>
+
+    <!-- PROGRESS BAR -->
+    <div class="progress-bar-container">
+        <div class="progress-bar" id="progress-bar"></div>
+    </div>
+
+    <!-- KONTEN UTAMA (Tanpa batas container) -->
+    <main class="site-content">
+
+        <!-- Langkah 1: Pengenalan Narasumber -->
+        <div class="step-content active" id="step-1">
+            <h2>Langkah 1: Pengenalan Narasumber</h2>
+            <p>Selamat datang di Diklat Pembuatan Modul Ajar dengan AI. Sebelum kita memulai pembelajaran, mari berkenalan dengan instruktur kita hari ini.</p>
+            
+            <div class="info-box" style="text-align: center; padding: 40px 20px; background-color: rgba(248, 249, 250, 0.7); border-left: none; border-radius: 12px;">
+                <!-- Perbaikan Logo: border-radius dihapus, max-width diatur, dan object-fit: contain agar tidak terpotong -->
+                <img src="https://images2.imgbox.com/43/80/demck53k_o.png" alt="Foto Narasumber" style="width: 100%; max-width: 250px; height: auto; margin-bottom: 20px; object-fit: contain; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.1));">
+                <h3 style="margin: 0 0 10px 0; font-size: 24px; color: var(--primary-color);">Fudak Winduko, SH., M.Pd.</h3>
+                <p style="margin: 0; font-size: 18px; color: #555; font-weight: bold;">SDN Ngadirejo 03</p>
+            </div>
+
+            <p style="text-align: center;">Beliau akan memandu Anda langkah demi langkah dalam memahami dan mempraktikkan penggunaan Artificial Intelligence (AI) untuk mempermudah penyusunan Modul Ajar Anda.</p>
+        </div>
+
+        <!-- Langkah 2: Ice Breaking -->
+        <div class="step-content" id="step-2">
+            <h2>Langkah 2: Ice Breaking</h2>
+            <p>Mari rileks sejenak sebelum memasuki materi inti. Silakan simak video ice breaking berikut ini.</p>
+            <div class="video-container">
+                <iframe src="https://www.youtube.com/embed/4C9Z5e-T2Us?list=RD4C9Z5e-T2Us" title="Ice Breaking Video" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+            </div>
+            <p><em>Pastikan Anda sudah siap secara mental dan fokus untuk mempelajari teknologi baru hari ini!</em></p>
+        </div>
+
+        <!-- Langkah 3: Penjelasan AI & Gemini -->
+        <div class="step-content" id="step-3">
+            <h2>Langkah 3: Mengenal AI dan Gemini AI</h2>
+            <p><strong>Artificial Intelligence (AI)</strong> adalah simulasi kecerdasan manusia yang dimodelkan di dalam mesin. Dalam dunia pendidikan, AI bertindak sebagai asisten cerdas yang mempercepat proses administratif.</p>
+            
+            <div class="info-box">
+                <strong>Apa itu Gemini AI?</strong><br><br>
+                Gemini adalah model bahasa buatan Google (seperti saya yang sedang Anda ajak interaksi sekarang). Kami dilatih dengan dataset besar untuk memahami konteks, merangkum informasi, dan menghasilkan teks, termasuk merancang kerangka modul ajar, rubrik penilaian, dan soal evaluasi.
+            </div>
+            
+            <ul style="margin-bottom: 30px;">
+                <li><strong>Keunggulan:</strong> Menghemat waktu penyusunan RPP/Modul Ajar dari berjam-jam menjadi hitungan menit.</li>
+                <li><strong>Batasan:</strong> AI tidak memiliki empati atau penguasaan konteks kelas nyata. Semua *output* AI harus diverifikasi dan disesuaikan oleh pendidik.</li>
+            </ul>
+
+            <h3 style="color: var(--primary-color); border-bottom: 1px solid var(--secondary-color); padding-bottom: 10px; margin-top: 35px;">Mengenal "API Key" (Kunci API)</h3>
+            <p>Jika Anda masuk lebih dalam ke dunia AI, Anda akan sering mendengar istilah <strong>API Key</strong>. Bayangkan API Key ini sebagai <em>"Kartu Identitas Digital"</em> atau <em>"Password Khusus"</em>.</p>
+            
+            <div class="info-box" style="background-color: #fef7e0; border-color: #fbbc04;">
+                <strong>Buat apa API Key itu?</strong>
+                <ol style="margin-top: 12px; margin-bottom: 0; padding-left: 20px; line-height: 1.6;">
+                    <li><strong>Membuka Jalan Komunikasi (Akses):</strong> Memungkinkan aplikasi buatan kita sendiri (misal: website sekolah) untuk terhubung dan "meminjam" kepintaran otak Gemini milik Google di belakang layar.</li>
+                    <li><strong>Identifikasi Keamanan:</strong> Server AI perlu tahu <em>siapa</em> yang sedang meminta jawaban, agar tidak sembarang orang bisa mengaksesnya.</li>
+                    <li><strong>Manajemen Kuota:</strong> Mencegah penyalahgunaan dan melacak seberapa banyak sistem AI digunakan oleh pemilik kunci tersebut (untuk keperluan batasan gratis atau tagihan).</li>
+                </ol>
+            </div>
+            <p style="font-size: 14px; color: #666; font-style: italic; margin-top: 15px;">*Catatan: Sebagai pengguna biasa yang langsung membuka web gemini.google.com, Anda tidak perlu repot memikirkan API Key. Kunci ini hanya dibutuhkan bagi para pembuat aplikasi (Developer) yang ingin menanamkan fitur AI ke dalam aplikasi mereka.</p>
+        </div>
+
+        <!-- Langkah 4: Inti Pembuatan Modul -->
+        <div class="step-content" id="step-4">
+            <h2>Langkah 4: Praktik Membuat Modul Ajar AI</h2>
+            <p>Sekarang, saatnya berpraktik. Pada tahap ini kita akan menggunakan kombinasi dua AI: <strong>ChatGPT</strong> (untuk membantu menyusun prompt) dan <strong>Gemini</strong> (untuk mengeksekusinya).</p>
+            
+            <div style="text-align: center; margin: 35px 0;">
+                <a href="https://drive.google.com/file/d/18pKG-qMsuDP2i_BLtw08ec7l6BKJUF_C/view?usp=sharing" target="_blank" class="btn-download-txt">
+                    📥 Download Template Txt Modul Ajar
+                </a>
+            </div>
+
+            <h3 style="color: var(--primary-color); font-size: 22px; margin-top: 35px;">Tahap 1 : Mengeksekusi Template txt Modul Ajar</h3>
+            <p>Setelah memahami cara membuat prompt di atas, mari kita eksekusi pembuatan modulnya:</p>
+            
+            <ol style="margin-bottom: 25px; line-height: 1.8;">
+                <li>Buka situs web resmi Gemini melalui tautan berikut (akan terbuka di tab baru): <a href="https://gemini.google.com" target="_blank" style="color: var(--primary-color); font-weight: bold; text-decoration: underline;">🌐 gemini.google.com</a></li>
+                <li>Pilih tombol <strong>"Login" (Masuk)</strong> dan gunakan Akun Google Anda (Gmail pribadi atau akun belajar.id).</li>
+                <li>Setelah berhasil masuk, cari kolom teks di bagian bawah layar yang bertuliskan <em>"Masukkan perintah di sini"</em> (Ketik prompt).</li>
+                <li>Gunakan teknik <strong>Prompting</strong> (memberi perintah) yang jelas. <br><strong style="color: #ea4335;">Rumus Efektif:</strong> <em>Peran + Tugas + Konteks + Format</em></li>
+                <li>Salin teks pada kotak merah di bawah ini dan tempel (paste) ke dalam kolom chat Gemini, lalu tekan Enter (Kirim).</li>
+            </ol>
+            
+            <div class="info-box" style="background-color: #fce8e6; border-color: #ea4335;">
+                <strong style="font-size: 18px;">Contoh Prompt yang telah disempurnakan:</strong><br><br>
+                <em style="font-size: 16px;">"Bertindaklah sebagai Guru SD Ahli Kurikulum Merdeka. Buatkan saya kerangka modul ajar untuk mata pelajaran sesuaikan dengan scrip di txt yang sudah saya uplod wujudkan di canvas fungsi dan tampilan sesuai dengan file txt tersebut"</em>
+            </div>
+            
+            <p>Cobalah prompt tersebut, modifikasi sesuai mata pelajaran Anda, dan simpan hasilnya dalam bentuk dokumen (Word/PDF).</p>
+            
+            <h3 style="color: var(--primary-color); font-size: 22px; margin-top: 40px;">Tahap 2 : Perbaikan Penyesuaian Template Dengan Modul Ajar</h3>
+            <p>Dengan File di bawah ini yang sudah di-download lalu men-screenshot dan memberikan perintah data atau kolom mana yang salah sesuaikan dengan gambar screenshot yang di-upload.</p>
+            
+            <div style="text-align: center; margin-top: 35px; padding-top: 30px; border-top: 1px dashed var(--border-color);">
+                <a href="https://drive.google.com/file/d/1Xx5ZKoctVlROanI5goJuDJswtfUtBXfQ/view?usp=sharing" target="_blank" class="btn-download">
+                    📥 Download Template PDF Modul Ajar
+                </a>
+                <p style="font-size: 14px; color: #666; margin-top: 15px;">*Klik tombol di atas untuk mengunduh contoh kerangka modul ajar offline.</p>
+            </div>
+        </div>
+
+        <!-- Langkah 5: Pengumpulan Tugas -->
+        <div class="step-content" id="step-5">
+            <h2>Langkah 5 : Tugas Hasil Praktek</h2>
+            <p>Silakan isi data diri Anda dan unggah file Modul Ajar (PDF atau MS Word) yang telah Anda selesaikan.</p>
+            <form id="tugasForm" style="margin-top: 25px;">
+                <div class="form-group">
+                    <label for="namaPeserta">Nama Lengkap:</label>
+                    <input type="text" id="namaPeserta" placeholder="Masukkan nama lengkap Anda" required>
+                </div>
+                <div class="form-group">
+                    <label for="unitSekolah">Unit Sekolah:</label>
+                    <input type="text" id="unitSekolah" placeholder="Contoh: SDN Ngadirejo 03" required>
+                </div>
+                <div class="form-group">
+                    <label for="kecamatan">Kecamatan:</label>
+                    <input type="text" id="kecamatan" placeholder="Masukkan kecamatan sekolah Anda" required>
+                </div>
+                <div class="form-group">
+                    <label for="fileTugas">Upload File (PDF / MS Word):</label>
+                    <input type="file" id="fileTugas" accept=".pdf, .doc, .docx" required style="padding: 10px; background: var(--secondary-color); cursor: pointer;">
+                </div>
+                <button type="submit" id="btnSubmitTugas" class="btn-next" style="width: 100%; margin-top: 15px; padding: 16px; font-size: 18px;">Kirim Tugas</button>
+                <p id="uploadStatus" style="text-align: center; font-size: 16px; display: none; margin-top: 20px; padding: 15px; border-radius: 8px;"></p>
+            </form>
+        </div>
+
+        <!-- Langkah 6: Praktik Membuat Bahan Ajar AI -->
+        <div class="step-content" id="step-6">
+            <h2>Langkah 6: Praktik Membuat Bahan Ajar AI</h2>
+            <p>Sekarang, saatnya berpraktik. Pada tahap ini kita akan menggunakan kombinasi dua AI: <strong>Gemini</strong> (untuk mengeksekusinya).</p>
+            
+            <div style="text-align: center; margin: 35px 0;">
+                <a href="https://drive.google.com/file/d/1up_Le1L3n4gkykCt0xmkgZh349K_Cjzo/view?usp=sharing" target="_blank" class="btn-download-txt">
+                    📥 Download Template Txt Bahan Ajar
+                </a>
+            </div>
+
+            <h3 style="color: var(--primary-color); font-size: 22px; margin-top: 35px;">Tahap 1 : Mengeksekusi Template txt Bahan Ajar</h3>
+            <p>Setelah memahami cara membuat prompt di atas, mari kita eksekusi pembuatan bahan ajarnya:</p>
+            
+            <ol style="margin-bottom: 25px; line-height: 1.8;">
+                <li>Buka situs web resmi Gemini melalui tautan berikut (akan terbuka di tab baru): <a href="https://gemini.google.com" target="_blank" style="color: var(--primary-color); font-weight: bold; text-decoration: underline;">🌐 gemini.google.com</a></li>
+                <li>Pilih tombol <strong>"Login" (Masuk)</strong> dan gunakan Akun Google Anda (Gmail pribadi atau akun belajar.id).</li>
+                <li>Setelah berhasil masuk, cari kolom teks di bagian bawah layar yang bertuliskan <em>"Masukkan perintah di sini"</em> (Ketik prompt).</li>
+                <li>Gunakan teknik <strong>Prompting</strong> (memberi perintah) yang jelas. <br><strong style="color: #ea4335;">Rumus Efektif:</strong> <em>Peran + Tugas + Konteks + Format</em></li>
+                <li>Salin teks pada kotak merah di bawah ini dan tempel (paste) ke dalam kolom chat Gemini, lalu tekan Enter (Kirim).</li>
+            </ol>
+            
+            <div class="info-box" style="background-color: #fce8e6; border-color: #ea4335;">
+                <strong style="font-size: 18px;">Contoh Prompt yang telah disempurnakan:</strong><br><br>
+                <em style="font-size: 16px;">"Bertindaklah sebagai Guru SD Ahli Kurikulum Merdeka. Buatkan saya kerangka bahan ajar untuk mata pelajaran sesuaikan dengan scrip di txt yang sudah saya uplod wujudkan di canvas fungsi dan tampilan sesuai dengan file txt tersebut"</em>
+            </div>
+            
+            <p>Cobalah prompt tersebut, modifikasi sesuai mata pelajaran Anda, dan simpan hasilnya dalam bentuk dokumen (Word/PDF).</p>
+            
+            <h3 style="color: var(--primary-color); font-size: 22px; margin-top: 40px;">Tahap 2 : Perbaikan Penyesuaian Template Dengan Bahan Ajar</h3>
+            <p>Dengan File di bawah ini yang sudah di-download lalu men-screenshot dan memberikan perintah data atau kolom mana yang salah sesuaikan dengan gambar screenshot yang di-upload.</p>
+            
+            <div style="text-align: center; margin-top: 35px; padding-top: 30px; border-top: 1px dashed var(--border-color);">
+                <a href="https://drive.google.com/file/d/1JiPfsHpjUpT3PLVOTUKdLFG-Jjl3BB5e/view?usp=sharing" target="_blank" class="btn-download">
+                    📥 Download Template PDF Bahan Ajar
+                </a>
+                <p style="font-size: 14px; color: #666; margin-top: 15px;">*Klik tombol di atas untuk mengunduh contoh kerangka bahan ajar offline.</p>
+            </div>
+        </div>
+
+        <!-- Langkah 7: Tugas Hasil Praktek Bahan Ajar -->
+        <div class="step-content" id="step-7">
+            <h2>Langkah 7: Tugas Hasil Praktek Bahan Ajar</h2>
+            <p>Silakan isi data diri Anda dan unggah file Bahan Ajar (PDF atau MS Word) yang telah Anda selesaikan.</p>
+            <form id="tugasFormBahan" style="margin-top: 25px;">
+                <div class="form-group">
+                    <label for="namaPesertaBahan">Nama Lengkap:</label>
+                    <input type="text" id="namaPesertaBahan" placeholder="Masukkan nama lengkap Anda" required>
+                </div>
+                <div class="form-group">
+                    <label for="unitSekolahBahan">Unit Sekolah:</label>
+                    <input type="text" id="unitSekolahBahan" placeholder="Contoh: SDN Ngadirejo 03" required>
+                </div>
+                <div class="form-group">
+                    <label for="kecamatanBahan">Kecamatan:</label>
+                    <input type="text" id="kecamatanBahan" placeholder="Masukkan kecamatan sekolah Anda" required>
+                </div>
+                <div class="form-group">
+                    <label for="fileTugasBahan">Upload File Bahan Ajar (PDF / MS Word):</label>
+                    <input type="file" id="fileTugasBahan" accept=".pdf, .doc, .docx" required style="padding: 10px; background: var(--secondary-color); cursor: pointer;">
+                </div>
+                <button type="submit" id="btnSubmitBahan" class="btn-next" style="width: 100%; margin-top: 15px; padding: 16px; font-size: 18px;">Kirim Tugas Bahan Ajar</button>
+                <p id="uploadStatusBahan" style="text-align: center; font-size: 16px; display: none; margin-top: 20px; padding: 15px; border-radius: 8px;"></p>
+            </form>
+        </div>
+
+        <!-- Langkah 8: Penggunaan Dan Pemanfaatan API KEY Gemini -->
+        <div class="step-content" id="step-8">
+            <h2>Langkah 8: Penggunaan Dan Pemanfaatan API KEY Gemini</h2>
+            <p>Pada tahap ini, Anda akan mempraktikkan penggunaan API Key Gemini melalui aplikasi buatan kami (berbasis Netlify).</p>
+            
+            <div style="text-align: center; margin: 40px 0;">
+                <p style="margin-bottom: 15px; font-weight: bold; color: var(--primary-color); font-size: 18px;">Klik Link di bawah ini:</p>
+                <!-- Tombol Netlify sekarang menggunakan class btn-netlify untuk efek berkilau -->
+                <a href="https://silebahgenerator.netlify.app" target="_blank" class="btn-netlify">
+                    🌐 Buka Aplikasi SiLebah Generator
+                </a>
+            </div>
+            
+            <div class="info-box" style="background-color: rgba(232, 240, 254, 0.8); border-color: #1a73e8;">
+                <ol style="margin-top: 12px; margin-bottom: 0; padding-left: 20px; line-height: 1.8;">
+                    <li>Kunjungi tautan aplikasi Netlify yang diberikan oleh instruktur.</li>
+                    <li>Lakukan <strong>Pendaftaran (Register)</strong> dan <strong>Login</strong> menggunakan akun Anda.</li>
+                    <li>Tunggu proses persetujuan (<em>Approval/ACC</em>) dari Admin.</li>
+                    <li>Setelah akun disetujui, masuk ke menu utama dan masukkan API Key Anda untuk mulai meng-generate Modul Ajar & Bahan Ajar.</li>
+                </ol>
+            </div>
+            <p style="margin-top: 25px;">Silakan selesaikan praktik di aplikasi tersebut. Jika sudah mendapatkan hasil unduhan Modul dan Bahan Ajar, klik tombol <strong>Lanjut</strong>.</p>
+        </div>
+
+        <!-- Langkah 9: Pengumpulan Tugas Modul Ajar Dan Bahan Ajar -->
+        <div class="step-content" id="step-9">
+            <h2>Langkah 9: Pengumpulan Tugas Modul Ajar Dan Bahan Ajar</h2>
+            <p>Silakan isi data diri Anda dan unggah file Modul Ajar dan Bahan Ajar (PDF atau MS Word) yang telah Anda selesaikan dari aplikasi Netlify.</p>
+            <form id="tugasForm2" style="margin-top: 25px;">
+                <div class="form-group">
+                    <label for="namaPeserta2">Nama Lengkap:</label>
+                    <input type="text" id="namaPeserta2" placeholder="Masukkan nama lengkap Anda" required>
+                </div>
+                <div class="form-group">
+                    <label for="unitSekolah2">Unit Sekolah:</label>
+                    <input type="text" id="unitSekolah2" placeholder="Contoh: SDN Ngadirejo 03" required>
+                </div>
+                <div class="form-group">
+                    <label for="kecamatan2">Kecamatan:</label>
+                    <input type="text" id="kecamatan2" placeholder="Masukkan kecamatan sekolah Anda" required>
+                </div>
+                <div class="form-group">
+                    <label for="fileModul">Upload File Modul Ajar (PDF / MS Word):</label>
+                    <input type="file" id="fileModul" accept=".pdf, .doc, .docx" required style="padding: 10px; background: var(--secondary-color); cursor: pointer;">
+                </div>
+                <div class="form-group">
+                    <label for="fileBahanAjar">Upload File Bahan Ajar (PDF / MS Word):</label>
+                    <input type="file" id="fileBahanAjar" accept=".pdf, .doc, .docx" required style="padding: 10px; background: var(--secondary-color); cursor: pointer;">
+                </div>
+                <button type="submit" id="btnSubmitTugas2" class="btn-next" style="width: 100%; margin-top: 15px; padding: 16px; font-size: 18px;">Kirim Tugas Akhir & Selesai</button>
+                <p id="uploadStatus2" style="text-align: center; font-size: 16px; display: none; margin-top: 20px; padding: 15px; border-radius: 8px;"></p>
+            </form>
+        </div>
+
+        <!-- Langkah 10: Penutupan -->
+        <div class="step-content" id="step-10">
+            <h2>Langkah 10: Penutupan & Sertifikat</h2>
+            <p>Luar biasa, <strong>Bapak/Ibu Guru</strong>! Anda telah berhasil menyelesaikan seluruh rangkaian <strong>Diklat: Membuat Modul Ajar dengan AI</strong>.</p>
+            <p>Mulai dari merumuskan <em>prompt</em> yang efektif, mengeksekusinya di Gemini, hingga mempraktikkan langsung pemanfaatan API Key di aplikasi khusus. Kami sangat mengapresiasi semangat belajar Anda dalam mengintegrasikan teknologi untuk pendidikan.</p>
+            
+            <div class="info-box" style="background-color: #e6f4ea; border-color: #34a853; text-align: center; padding: 40px 20px; margin-top: 40px; border-left: none; border-radius: 12px;">
+                <h3 style="font-size: 28px; color: #1e8e3e; margin-top: 0;">🎉 Selamat! 🎉</h3>
+                <p style="font-size: 18px; margin-bottom: 0;">Seluruh tugas akhir Anda telah berhasil terkirim. Sertifikat partisipasi diklat akan segera diproses oleh panitia.</p>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- FOOTER WEBSITE FULL WIDTH -->
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <button class="btn-prev" id="btnPrev" style="display: none;" onclick="changeStep(-1)">← Kembali</button>
+            <div style="flex-grow: 1;"></div> <!-- Spacer untuk mendorong Lanjut ke kanan -->
+            <button class="btn-next" id="btnNext" onclick="changeStep(1)">Lanjut →</button>
+        </div>
+    </footer>
+
+    <!-- Custom Modal for Alerts -->
+    <div class="modal-overlay" id="customModal">
+        <div class="modal-content">
+            <p id="modalMessage">Pesan peringatan di sini.</p>
+            <button onclick="closeModal()">Tutup</button>
+        </div>
+    </div>
+
+    <script>
+        let currentStep = 1;
+        const totalSteps = 10;
+
+        function updateUI() {
+            // Sembunyikan semua step
+            document.querySelectorAll('.step-content').forEach(step => {
+                step.classList.remove('active');
+            });
+
+            // Tampilkan step yang aktif
+            document.getElementById(`step-${currentStep}`).classList.add('active');
+
+            // Scroll otomatis ke atas konten utama setelah ganti halaman
+            window.scrollTo({
+                top: 0,
+                behavior: 'smooth'
+            });
+
+            // Update Progress Bar
+            const progress = (currentStep / totalSteps) * 100;
+            document.getElementById('progress-bar').style.width = `${progress}%`;
+
+            // Atur tombol navigasi
+            const btnPrev = document.getElementById('btnPrev');
+            const btnNext = document.getElementById('btnNext');
+
+            btnPrev.style.display = currentStep === 1 ? 'none' : 'block';
+
+            if (currentStep === totalSteps) {
+                btnNext.style.display = 'none';
+            } else if (currentStep === 5 || currentStep === 7 || currentStep === 9) {
+                btnNext.style.display = 'none'; // Sembunyikan tombol 'Lanjut' bawaan, kita gunakan tombol Kirim dari formulir
+            } else {
+                btnNext.style.display = 'block';
+                btnNext.innerText = 'Lanjut →';
+            }
+        }
+
+        // Custom alert function
+        function showModal(message) {
+            document.getElementById('modalMessage').innerText = message;
+            document.getElementById('customModal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('customModal').style.display = 'none';
+        }
+
+        function changeStep(stepChange) {
+            currentStep += stepChange;
+            
+            // Batas minimal dan maksimal step
+            if (currentStep < 1) currentStep = 1;
+            if (currentStep > totalSteps) currentStep = totalSteps;
+
+            updateUI();
+        }
+
+        // --- SKRIP UNTUK UPLOAD FILE KE GOOGLE SPREADSHEET (Langkah 5) ---
+        const tugasForm1 = document.getElementById('tugasForm');
+        if (tugasForm1) {
+            tugasForm1.addEventListener('submit', function(e) {
+                e.preventDefault(); 
+                
+                const fileInput = document.getElementById('fileTugas');
+                const file = fileInput.files[0];
+                if (!file) return;
+
+                const uploadStatus = document.getElementById('uploadStatus');
+                const btnSubmit = document.getElementById('btnSubmitTugas');
+                
+                btnSubmit.style.display = 'none';
+                uploadStatus.style.display = 'block';
+                uploadStatus.innerText = '⏳ Sedang mengunggah file... Mohon tunggu, jangan tutup halaman ini.';
+                uploadStatus.style.color = '#1a73e8';
+                uploadStatus.style.backgroundColor = '#e8f0fe';
+
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const base64Data = event.target.result.split(',')[1];
+                    
+                    const payload = {
+                        nama: document.getElementById('namaPeserta').value,
+                        sekolah: document.getElementById('unitSekolah').value,
+                        kecamatan: document.getElementById('kecamatan').value,
+                        fileName: file.name,
+                        mimeType: file.type,
+                        fileData: base64Data
+                    };
+
+                    const webAppUrl = "https://script.google.com/macros/s/AKfycby2qceOJYKz-x6YcVwJqvjXNMMqcR3utHD6HCMuMEDza1VOAk-KcNFJB3IgVlHskeZhnA/exec"; 
+
+                    fetch(webAppUrl, {
+                        method: 'POST',
+                        body: JSON.stringify(payload)
+                    })
+                    .then(response => response.text())
+                    .then(data => {
+                        uploadStatus.innerText = "✅ Tugas Anda telah terekam di sistem. Melanjutkan...";
+                        uploadStatus.style.color = "#1e8e3e";
+                        uploadStatus.style.backgroundColor = "#e6f4ea";
+                        setTimeout(() => changeStep(1), 2500);
+                    })
+                    .catch(error => {
+                        uploadStatus.innerText = "❌ Terjadi kesalahan jaringan. Silakan coba lagi.";
+                        uploadStatus.style.color = "#d93025";
+                        uploadStatus.style.backgroundColor = "#fce8e6";
+                        btnSubmit.style.display = 'block';
+                    });
+                };
+                reader.readAsDataURL(file); 
+            });
+        }
+
+        // --- SKRIP UNTUK UPLOAD FILE BAHAN AJAR (Langkah 7) ---
+        const tugasFormBahan = document.getElementById('tugasFormBahan');
+        if (tugasFormBahan) {
+            tugasFormBahan.addEventListener('submit', function(e) {
+                e.preventDefault(); 
+                
+                const fileInput = document.getElementById('fileTugasBahan');
+                const file = fileInput.files[0];
+                if (!file) return;
+
+                const uploadStatus = document.getElementById('uploadStatusBahan');
+                const btnSubmit = document.getElementById('btnSubmitBahan');
+                
+                btnSubmit.style.display = 'none';
+                uploadStatus.style.display = 'block';
+                uploadStatus.innerText = '⏳ Sedang mengunggah file... Mohon tunggu, jangan tutup halaman ini.';
+                uploadStatus.style.color = '#1a73e8';
+                uploadStatus.style.backgroundColor = '#e8f0fe';
+
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const base64Data = event.target.result.split(',')[1];
+                    
+                    const payload = {
+                        nama: document.getElementById('namaPesertaBahan').value,
+                        sekolah: document.getElementById('unitSekolahBahan').value,
+                        kecamatan: document.getElementById('kecamatanBahan').value,
+                        fileName: file.name,
+                        mimeType: file.type,
+                        fileData: base64Data,
+                        jenisTugas: 'Bahan Ajar'
+                    };
+
+                    const webAppUrl = "https://script.google.com/macros/s/AKfycbz58QK-XL8F4arEaIZ0SSPD_L49tDvHXuX_7d5E4v0qpze-IvwTJgcOrPop-oww-yIK3g/exec"; 
+
+                    fetch(webAppUrl, {
+                        method: 'POST',
+                        body: JSON.stringify(payload)
+                    })
+                    .then(response => response.text())
+                    .then(data => {
+                        uploadStatus.innerText = "✅ Tugas Bahan Ajar Anda telah terekam di sistem. Melanjutkan...";
+                        uploadStatus.style.color = "#1e8e3e";
+                        uploadStatus.style.backgroundColor = "#e6f4ea";
+                        setTimeout(() => changeStep(1), 2500);
+                    })
+                    .catch(error => {
+                        uploadStatus.innerText = "❌ Terjadi kesalahan jaringan. Silakan coba lagi.";
+                        uploadStatus.style.color = "#d93025";
+                        uploadStatus.style.backgroundColor = "#fce8e6";
+                        btnSubmit.style.display = 'block';
+                    });
+                };
+                reader.readAsDataURL(file); 
+            });
+        }
+
+        // --- SKRIP UNTUK UPLOAD TUGAS KE-2 (LANGKAH 9) ---
+        const tugasForm2 = document.getElementById('tugasForm2');
+        if (tugasForm2) {
+            tugasForm2.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                const fileModul = document.getElementById('fileModul').files[0];
+                const fileBahan = document.getElementById('fileBahanAjar').files[0];
+                if (!fileModul || !fileBahan) return;
+
+                const uploadStatus = document.getElementById('uploadStatus2');
+                const btnSubmit = document.getElementById('btnSubmitTugas2');
+                
+                btnSubmit.style.display = 'none';
+                uploadStatus.style.display = 'block';
+                uploadStatus.innerText = '⏳ Sedang mengunggah kedua file... Mohon tunggu, jangan tutup halaman ini.';
+                uploadStatus.style.color = '#1a73e8';
+                uploadStatus.style.backgroundColor = '#e8f0fe';
+
+                const readFileAsBase64 = (file) => {
+                    return new Promise((resolve) => {
+                        const reader = new FileReader();
+                        reader.onload = (e) => resolve(e.target.result.split(',')[1]);
+                        reader.readAsDataURL(file);
+                    });
+                };
+
+                const base64Modul = await readFileAsBase64(fileModul);
+                const base64Bahan = await readFileAsBase64(fileBahan);
+
+                const payload = {
+                    nama: document.getElementById('namaPeserta2').value,
+                    sekolah: document.getElementById('unitSekolah2').value,
+                    kecamatan: document.getElementById('kecamatan2').value,
+                    
+                    fileNameModul: fileModul.name,
+                    mimeTypeModul: fileModul.type,
+                    fileModulData: base64Modul,
+                    
+                    fileNameBahan: fileBahan.name,
+                    mimeTypeBahan: fileBahan.type,
+                    fileBahanData: base64Bahan
+                };
+
+                const webAppUrlLangkah7 = "https://script.google.com/macros/s/AKfycbxOAuF-0-HrRvnwOO2NQxNHbo49eOCk84UNAMf08fjaSjJFDDN0qQhOFIJpaTpsdEM7Ew/exec";
+
+                if(webAppUrlLangkah7 === "URL_WEB_APP_LANGKAH_7_DISINI") {
+                    setTimeout(() => {
+                        uploadStatus.innerText = "✅ Simulasi: Seluruh Tugas Akhir Anda berhasil terkirim dan tersimpan!";
+                        uploadStatus.style.color = "#1e8e3e";
+                        uploadStatus.style.backgroundColor = "#e6f4ea";
+                        setTimeout(() => changeStep(1), 2000); 
+                    }, 3000);
+                    return;
+                }
+
+                fetch(webAppUrlLangkah7, {
+                    method: 'POST',
+                    body: JSON.stringify(payload)
+                })
+                .then(response => response.text())
+                .then(data => {
+                    uploadStatus.innerText = "✅ Seluruh Tugas Akhir Anda berhasil terkirim dan tersimpan!";
+                    uploadStatus.style.color = "#1e8e3e";
+                    uploadStatus.style.backgroundColor = "#e6f4ea";
+                    setTimeout(() => changeStep(1), 2500);
+                })
+                .catch(error => {
+                    uploadStatus.innerText = "❌ Terjadi kesalahan jaringan. Silakan coba lagi.";
+                    uploadStatus.style.color = "#d93025";
+                    uploadStatus.style.backgroundColor = "#fce8e6";
+                    btnSubmit.style.display = 'block';
+                });
+            });
+        }
+
+        // Inisialisasi awal
+        updateUI();
+    </script>
+</body>
+</html>
